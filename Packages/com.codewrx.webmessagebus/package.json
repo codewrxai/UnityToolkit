@@ -1,0 +1,19 @@
+{
+  "name": "com.codewrx.webmessagebus",
+  "version": "1.0.0",
+  "displayName": "Codewrx Web Message Bus",
+  "description": "Two-way message bus between a Unity WebGL player and the page that embeds it. One JSON contract on every codewrx game platform, per-name subscriptions, requests with replies, binary payloads as transferred ArrayBuffers, one outbound flush per frame, and a loopback for the Editor and desktop players.",
+  "unity": "6000.0",
+  "author": {
+    "name": "codewrx"
+  },
+  "keywords": [
+    "webgl",
+    "postMessage",
+    "bridge",
+    "codewrx"
+  ],
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
+  }
+}

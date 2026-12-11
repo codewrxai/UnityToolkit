@@ -1,0 +1,16 @@
+{
+    "name": "Codewrx.TestProject",
+    "rootNamespace": "Codewrx.TestProject",
+    "references": [
+        "Codewrx.WebMessageBus"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
