@@ -10,7 +10,13 @@ Requires Unity 6 (`6000.0` or newer) and the Web Build Support module for player
 
 ## Install
 
-Reference the package by path in `Packages/manifest.json`:
+Reference the package by its git URL in `Packages/manifest.json` (add `#<tag or commit>` to pin a version):
+
+```json
+"com.codewrx.webmessagebus": "https://github.com/codewrxai/UnityToolkit.git?path=Packages/com.codewrx.webmessagebus"
+```
+
+Or clone https://github.com/codewrxai/UnityToolkit and reference it by path, as `TestProject` does:
 
 ```json
 "com.codewrx.webmessagebus": "file:../../Packages/com.codewrx.webmessagebus"
