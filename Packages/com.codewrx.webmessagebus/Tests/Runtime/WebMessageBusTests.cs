@@ -331,4 +331,51 @@ namespace Codewrx.Messaging.Tests
             return WebMessageValue.FromFields(new[] { new KeyValuePair<string, WebMessageValue>("level", WebMessageValue.FromText(sceneName)) });
         }
     }
+
+    /// <summary>
+    /// Tests of the allowed-origin filter (D1, D9): plain tests with no bus, so they need no scene or player loop.
+    /// </summary>
+    public sealed class WebMessageBusSettingsTests
+    {
+        /// <summary>An exact host origin, kept in every build.</summary>
+        private const string ExactOrigin = "http://localhost:5314";
+
+        /// <summary>The WebContainer preview pattern, kept only in development builds.</summary>
+        private const string PreviewPattern = "https://*.webcontainer-api.io";
+
+        /// <summary>
+        /// A release player keeps only exact origins: the subdomain pattern and <c>*</c> are dropped with a warning, and
+        /// malformed entries are dropped in every build. A development player keeps the pattern for the page script.
+        /// </summary>
+        [Test]
+        public void GetEffectiveAllowedOrigins_DropsSubdomainPatternInRelease()
+        {
+            WebMessageBusSettings settings = ScriptableObject.CreateInstance<WebMessageBusSettings>();
+            try
+            {
+                settings.AllowedOrigins = new[]
+                {
+                    ExactOrigin, PreviewPattern, WebMessageBusSettings.AnyOrigin, " ", "https://*.io", "https://*.example.com:8443",
+                    "https://*.example.com/path", "https://a*.example.com", "https://play.example.com/",
+                };
+
+                LogAssert.Expect(LogType.Warning, new Regex("'https://\\*\\.webcontainer-api\\.io' allowed origin is refused in release players"));
+                string[] releaseOrigins = settings.GetEffectiveAllowedOrigins(false);
+                CollectionAssert.AreEqual(new[] { ExactOrigin }, releaseOrigins);
+
+                string[] developmentOrigins = settings.GetEffectiveAllowedOrigins(true);
+                CollectionAssert.AreEqual(new[] { ExactOrigin, PreviewPattern, WebMessageBusSettings.AnyOrigin }, developmentOrigins);
+
+                Assert.IsTrue(WebMessageBusSettings.IsSubdomainPattern(PreviewPattern));
+                Assert.IsFalse(WebMessageBusSettings.IsSubdomainPattern("https://*.io"), "A pattern needs a dot in its domain.");
+                Assert.IsFalse(WebMessageBusSettings.IsSubdomainPattern("https://*.example.com:8443"), "A pattern has no port.");
+                Assert.IsTrue(WebMessageBusSettings.IsExactOrigin(ExactOrigin));
+                Assert.IsFalse(WebMessageBusSettings.IsExactOrigin("https://play.example.com/"), "An origin has no path.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+    }
 }

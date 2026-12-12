@@ -42,7 +42,9 @@ unity test UnityToolkit/TestProject --mode PlayMode --output <results>.xml
 # Build the development WebGL player into UnityToolkit/Export (creates the WebGL build profile once; ~2.5 min cold, ~40 s warm)
 UnityToolkit/Tools/build-webgl.sh
 
-# Serve it on http://localhost:8960 (Content-Encoding for .gz/.br, CORP cross-origin, COEP credentialless, no caching)
+# Serve it on http://localhost:8960 (Content-Encoding for .gz/.br, CORP cross-origin, COEP credentialless, no caching).
+# CORS and Private Network Access go to loopback origins only, plus each --allow-origin (exact or scheme://*.domain);
+# add the App Builder's WebContainer preview with --allow-origin 'https://*.webcontainer-api.io'
 node UnityToolkit/Tools/serve-export.mjs
 
 # Play it in UnityTemplate (Home lists Scene01-03 when VITE_SCENE_LIST is unset)
@@ -51,6 +53,7 @@ cd StarterProjects/UnityTemplate && VITE_SCENE_BASE_URL=http://localhost:8960/in
 
 `Codewrx.TestProject.Editor.WebGLPlayerBuild.Build` (called by `build-webgl.sh`) writes
 `Assets/Resources/WebMessageBusSettings.asset` with the UnityTemplate dev-server origins (`http://localhost:5314`,
-`http://localhost:5324`), selects the CodewrxBridge template, sets gzip without the decompression fallback, and builds
+`http://localhost:5324`) and, for this development player only, the WebContainer preview pattern
+`https://*.webcontainer-api.io` (release players drop it), selects the CodewrxBridge template, sets gzip without the decompression fallback, and builds
 the `Assets/Settings/Build Profiles/WebGL` profile as a development player. Unity applies Compression Format only to
 release builds, so the development build in `Export/` is uncompressed and is served without `Content-Encoding`.

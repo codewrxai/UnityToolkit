@@ -67,8 +67,14 @@ WebMessage profile = await WebMessageBus.Request("profile:get");
   counts, so non-ASCII text is safe.
 - **Security (D9).** `Plugins/WebGL/WebMessageBus.jslib` drops any window message whose `event.source` is not
   `window.parent` or whose origin is not allowed, before anything is copied into WebAssembly memory. Allowed origins
-  come from the settings; empty means the game page's own origin, and `*` is refused in release players. Outbound posts
-  go only to the parent, at the origin that answered `bridge:hello`. The page can never call C# by name: inbound
+  come from the settings; empty means the game page's own origin, and `*` is refused in release players. An entry may
+  also be a subdomain pattern `scheme://*.domain` (at least one dot in the domain, no port, no path), such as
+  `https://*.webcontainer-api.io` for the App Builder's WebContainer preview, whose host changes between sessions.
+  Patterns are development-only: `GetEffectiveAllowedOrigins` drops them with a warning in release players, exactly
+  like `*`, and drops malformed entries in every build. In a development player the page script resolves each pattern
+  once, at install, against `location.ancestorOrigins[0]`: only that exact parent origin joins the list, so the
+  per-message check stays exact and `bridge:ready` is never posted to a pattern. A parent message dropped for its
+  origin logs one `console.error`. Outbound posts go only to the parent, at the origin that answered `bridge:hello`. The page can never call C# by name: inbound
   messages reach C# through one registered callback (`[MonoPInvokeCallback]`), never `SendMessage`.
 - **Handshake.** The page script posts `bridge:ready { protocol: 1 }`; the host answers `bridge:hello`. Posts made
   before the answer are held and sent in the first flush after it. With `ForwardLoadEvents` on, the bus posts

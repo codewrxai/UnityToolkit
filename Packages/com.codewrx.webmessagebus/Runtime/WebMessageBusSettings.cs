@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace Codewrx.Messaging
@@ -17,10 +18,28 @@ namespace Codewrx.Messaging
         public const string AnyOrigin = "*";
 
         /// <summary>
-        /// Origins of host pages allowed to talk to the game, for example <c>https://play.example.com</c>.
-        /// Empty means the game page's own origin only. <c>*</c> is refused in release players.
+        /// An exact origin as browsers report it: lower-case scheme, a host name, IPv4 or bracketed IPv6 address, an
+        /// optional port, and no path.
         /// </summary>
-        [Tooltip("Host page origins allowed to talk to the game. Empty = the game page's own origin. '*' is refused in release players.")]
+        private static readonly Regex ExactOriginFormat = new Regex(
+            @"^[a-z][a-z0-9+.-]*://(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*|\[[0-9a-f:.]+\])(?::[0-9]{1,5})?$",
+            RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// A subdomain pattern <c>scheme://*.domain</c>: <c>*</c> is the whole first label, the domain has at least one
+        /// dot, and there is no port and no path. It matches any origin of that scheme whose host ends in <c>.domain</c>
+        /// and that has no explicit port.
+        /// </summary>
+        private static readonly Regex SubdomainPatternFormat = new Regex(
+            @"^[a-z][a-z0-9+.-]*://\*(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?){2,}$",
+            RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Origins of host pages allowed to talk to the game, for example <c>https://play.example.com</c>, or a
+        /// subdomain pattern such as <c>https://*.webcontainer-api.io</c>. Empty means the game page's own origin only.
+        /// <c>*</c> and subdomain patterns are refused in release players; malformed entries are refused in every build.
+        /// </summary>
+        [Tooltip("Host page origins allowed to talk to the game, or a subdomain pattern like 'https://*.example.com'. Empty = the game page's own origin. '*' and patterns are refused in release players.")]
         public string[] AllowedOrigins = new string[0];
 
         /// <summary>Seconds a <see cref="WebMessageBus.Request"/> waits for its reply before it fails with a timeout.</summary>
@@ -51,8 +70,9 @@ namespace Codewrx.Messaging
         }
 
         /// <summary>
-        /// The allowed origins this player may use: blank entries dropped, and <c>*</c> dropped with a warning in
-        /// release players (D9).
+        /// The allowed origins this player may use: blank entries dropped, malformed entries dropped with a warning,
+        /// and <c>*</c> and subdomain patterns (<c>scheme://*.domain</c>) dropped with a warning in release players
+        /// (D9, D1). The page script resolves a kept pattern against the real parent origin once, at install.
         /// </summary>
         /// <param name="isDevelopmentBuild">Whether the running player is a development build (always true in the Editor).</param>
         /// <returns>The effective origins; empty means the game page's own origin.</returns>
@@ -63,14 +83,42 @@ namespace Codewrx.Messaging
             {
                 if (string.IsNullOrWhiteSpace(origin)) continue;
                 string trimmedOrigin = origin.Trim();
-                if (trimmedOrigin == AnyOrigin && !isDevelopmentBuild)
+                bool isDevelopmentOnly = trimmedOrigin == AnyOrigin || IsSubdomainPattern(trimmedOrigin);
+                if (!isDevelopmentOnly && !IsExactOrigin(trimmedOrigin))
                 {
-                    Debug.LogWarning("[WebMessageBus] The '*' allowed origin is refused in release players; it was ignored.");
+                    Debug.LogWarning($"[WebMessageBus] The allowed origin '{trimmedOrigin}' is neither an origin (scheme://host[:port]) nor a subdomain pattern (scheme://*.domain); it was ignored.");
+                    continue;
+                }
+                if (isDevelopmentOnly && !isDevelopmentBuild)
+                {
+                    Debug.LogWarning($"[WebMessageBus] The '{trimmedOrigin}' allowed origin is refused in release players; it was ignored.");
                     continue;
                 }
                 origins.Add(trimmedOrigin);
             }
             return origins.ToArray();
+        }
+
+        /// <summary>
+        /// Whether an allow-list entry is a subdomain pattern <c>scheme://*.domain</c> (at least one dot in the domain,
+        /// no port, no path).
+        /// </summary>
+        /// <param name="origin">The trimmed entry.</param>
+        /// <returns>True for a well-formed subdomain pattern.</returns>
+        public static bool IsSubdomainPattern(string origin)
+        {
+            return origin != null && SubdomainPatternFormat.IsMatch(origin);
+        }
+
+        /// <summary>
+        /// Whether an allow-list entry is an exact origin as a browser reports it (<c>scheme://host[:port]</c>, lower case,
+        /// no path or trailing slash).
+        /// </summary>
+        /// <param name="origin">The trimmed entry.</param>
+        /// <returns>True for a well-formed exact origin.</returns>
+        public static bool IsExactOrigin(string origin)
+        {
+            return origin != null && ExactOriginFormat.IsMatch(origin);
         }
     }
 }
